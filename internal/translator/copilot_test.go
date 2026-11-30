@@ -1,8 +1,10 @@
 package translator
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	copilot "github.com/github/copilot-sdk/go"
@@ -155,4 +157,67 @@ func TestResolveCopilotCLIPath(t *testing.T) {
 			t.Error("resolveCopilotCLIPath() returned no error")
 		}
 	})
+}
+
+func TestAppendAvailableModels(t *testing.T) {
+	baseErr := errors.New("failed to create copilot session")
+	tests := []struct {
+		name     string
+		model    string
+		models   []copilot.ModelInfo
+		wantList bool
+		contains []string
+		excludes []string
+	}{
+		{
+			name:  "unavailable model lists enabled models",
+			model: "gpt-5-mini",
+			models: []copilot.ModelInfo{
+				{ID: "claude-haiku-4.5", Policy: &copilot.ModelPolicy{State: "enabled"}},
+				{ID: "gpt-5.3-codex"},
+				{ID: "disabled-model", Policy: &copilot.ModelPolicy{State: "disabled"}},
+			},
+			wantList: true,
+			contains: []string{`"gpt-5-mini"`, "claude-haiku-4.5", "gpt-5.3-codex"},
+			excludes: []string{"disabled-model"},
+		},
+		{
+			name:  "available model keeps original error",
+			model: "claude-haiku-4.5",
+			models: []copilot.ModelInfo{
+				{ID: "claude-haiku-4.5", Policy: &copilot.ModelPolicy{State: "enabled"}},
+			},
+			wantList: false,
+		},
+		{
+			name:     "no models keeps original error",
+			model:    "gpt-5-mini",
+			models:   nil,
+			wantList: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := appendAvailableModels(baseErr, tt.model, tt.models)
+			if !errors.Is(got, baseErr) {
+				t.Fatalf("error should wrap the original error: %v", got)
+			}
+			if !tt.wantList {
+				if got.Error() != baseErr.Error() {
+					t.Errorf("got %q, want original error", got)
+				}
+				return
+			}
+			for _, s := range tt.contains {
+				if !strings.Contains(got.Error(), s) {
+					t.Errorf("error %q should contain %q", got, s)
+				}
+			}
+			for _, s := range tt.excludes {
+				if strings.Contains(got.Error(), s) {
+					t.Errorf("error %q should not contain %q", got, s)
+				}
+			}
+		})
+	}
 }

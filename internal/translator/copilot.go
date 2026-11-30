@@ -122,7 +122,8 @@ Rules:
 
 	session, err := t.client.CreateSession(ctx, newSessionConfig(t.model, t.provider, systemPrompt))
 	if err != nil {
-		return nil, fmt.Errorf("failed to create copilot session: %w", err)
+		err = fmt.Errorf("failed to create copilot session: %w", err)
+		return nil, t.withAvailableModels(ctx, err)
 	}
 	defer session.Disconnect() //nolint:errcheck
 
@@ -275,4 +276,37 @@ func resolveCopilotToken() string {
 		}
 	}
 	return ""
+}
+
+// withAvailableModels appends the models usable in Copilot mode to err when the
+// configured model is not among them, so that users whose default model was
+// retired can pick a replacement without digging into Copilot settings.
+// Models are listed only after a failure to avoid an extra round trip on every run.
+func (t *CopilotTranslator) withAvailableModels(ctx context.Context, err error) error {
+	// In BYOK mode ListModels reports Copilot's models, not the provider's.
+	if t.provider != nil {
+		return err
+	}
+	models, lerr := t.client.ListModels(ctx)
+	if lerr != nil {
+		return err
+	}
+	return appendAvailableModels(err, t.model, models)
+}
+
+func appendAvailableModels(err error, model string, models []copilot.ModelInfo) error {
+	ids := make([]string, 0, len(models))
+	for _, m := range models {
+		if m.ID == model {
+			return err
+		}
+		if m.Policy != nil && m.Policy.State != "enabled" {
+			continue
+		}
+		ids = append(ids, m.ID)
+	}
+	if len(ids) == 0 {
+		return err
+	}
+	return fmt.Errorf("%w\nmodel %q is not available in Copilot. Available models (use --model copilot:<model>):\n  %s", err, model, strings.Join(ids, "\n  "))
 }
