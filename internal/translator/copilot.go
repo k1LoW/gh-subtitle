@@ -16,6 +16,8 @@ import (
 
 const minCopilotVersion = "0.0.411"
 
+const autoModel = "auto"
+
 // CopilotTranslator implements Translator using the Copilot SDK.
 type CopilotTranslator struct {
 	client   *copilot.Client
@@ -295,6 +297,13 @@ func (t *CopilotTranslator) withAvailableModels(ctx context.Context, err error) 
 }
 
 func appendAvailableModels(err error, model string, models []copilot.ModelInfo) error {
+	// auto is a routing selector rather than a concrete model, so the catalog
+	// may omit it even though it is valid; its absence says nothing about why
+	// the session failed. Matching the "is not available" wording of the error
+	// instead was avoided because the runtime does not guarantee that text.
+	if model == autoModel {
+		return err
+	}
 	ids := make([]string, 0, len(models))
 	for _, m := range models {
 		if m.Policy != nil && m.Policy.State != "enabled" {

@@ -192,6 +192,15 @@ func TestAppendAvailableModels(t *testing.T) {
 			contains: []string{`"disabled-model"`, "claude-haiku-4.5"},
 		},
 		{
+			name:  "auto missing from concrete-model catalog keeps original error",
+			model: "auto",
+			models: []copilot.ModelInfo{
+				{ID: "claude-haiku-4.5", Policy: &copilot.ModelPolicy{State: "enabled"}},
+				{ID: "gpt-5.3-codex"},
+			},
+			wantList: false,
+		},
+		{
 			name:  "available model keeps original error",
 			model: "claude-haiku-4.5",
 			models: []copilot.ModelInfo{
