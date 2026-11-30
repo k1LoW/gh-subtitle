@@ -182,6 +182,16 @@ func TestAppendAvailableModels(t *testing.T) {
 			excludes: []string{"disabled-model"},
 		},
 		{
+			name:  "policy-disabled configured model lists enabled models",
+			model: "disabled-model",
+			models: []copilot.ModelInfo{
+				{ID: "disabled-model", Policy: &copilot.ModelPolicy{State: "disabled"}},
+				{ID: "claude-haiku-4.5", Policy: &copilot.ModelPolicy{State: "enabled"}},
+			},
+			wantList: true,
+			contains: []string{`"disabled-model"`, "claude-haiku-4.5"},
+		},
+		{
 			name:  "available model keeps original error",
 			model: "claude-haiku-4.5",
 			models: []copilot.ModelInfo{

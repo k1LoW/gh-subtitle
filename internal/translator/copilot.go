@@ -297,11 +297,11 @@ func (t *CopilotTranslator) withAvailableModels(ctx context.Context, err error) 
 func appendAvailableModels(err error, model string, models []copilot.ModelInfo) error {
 	ids := make([]string, 0, len(models))
 	for _, m := range models {
-		if m.ID == model {
-			return err
-		}
 		if m.Policy != nil && m.Policy.State != "enabled" {
 			continue
+		}
+		if m.ID == model {
+			return err
 		}
 		ids = append(ids, m.ID)
 	}
