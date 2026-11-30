@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.6.2](https://github.com/k1LoW/gh-subtitle/compare/v0.6.1...v0.6.2) - 2026-11-30
+
+### Other Changes
+- fix: change default model to copilot:auto and list available models on failure by @k1LoW in https://github.com/k1LoW/gh-subtitle/pull/54
+
 ## [v0.6.1](https://github.com/k1LoW/gh-subtitle/compare/v0.6.0...v0.6.1) - 2026-11-27
 
 ### Other Changes
