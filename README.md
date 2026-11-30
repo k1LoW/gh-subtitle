@@ -82,7 +82,7 @@ Original content...
 
 <!-- subtitle:ja:start sha256:a1b2c3d4 -->
 ---
-<sub>🌐 Translated by [gh-subtitle](https://github.com/k1LoW/gh-subtitle) (model: copilot:gpt-5-mini)</sub>
+<sub>🌐 Translated by [gh-subtitle](https://github.com/k1LoW/gh-subtitle) (model: copilot:auto)</sub>
 
 日本語翻訳...
 <!-- subtitle:ja:end -->
@@ -182,7 +182,7 @@ Note: `GH_TOKEN`/`GITHUB_TOKEN` is for `gh` CLI and Copilot SDK API operations. 
 | Option | Short | Description |
 |--------|-------|-------------|
 | `--translate` | `-t` | Target language(s) for translation (required, can be specified multiple times) |
-| `--model` | `-m` | Model to use in `<provider>:<model_name>` format (default: `copilot:gpt-5-mini`) |
+| `--model` | `-m` | Model to use in `<provider>:<model_name>` format (default: `copilot:auto`) |
 | `--dry-run` | `-n` | Show translations without updating GitHub |
 | `--skip-comments` | | Skip comment translation |
 | `--clear` | | Remove translation marker blocks (all languages, or specific languages with `-t`) |
