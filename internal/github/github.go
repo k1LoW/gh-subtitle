@@ -1,8 +1,10 @@
 package github
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/url"
 	"os/exec"
 	"strconv"
@@ -257,9 +259,9 @@ func fetchDiscussionContent(owner, repo string, number int, skipComments bool) (
 		Data struct {
 			Repository struct {
 				Discussion struct {
-					ID    string `json:"id"`
-					Title string `json:"title"`
-					Body  string `json:"body"`
+					ID       string `json:"id"`
+					Title    string `json:"title"`
+					Body     string `json:"body"`
 					Comments struct {
 						Nodes []struct {
 							ID     string `json:"id"`
@@ -344,18 +346,16 @@ func UpdateTitle(parsed *ParsedURL, item ContentItem, newTitle string) error {
 var ErrValidationFailed = fmt.Errorf("validation failed")
 
 func ghAPIUpdateField(method, endpoint, field, value string) error {
-	cmd := exec.Command("gh", "api", "--method", method, endpoint, "--input", "-")
 	payload, err := json.Marshal(map[string]string{field: value})
 	if err != nil {
 		return fmt.Errorf("failed to marshal %s: %w", field, err)
 	}
-	cmd.Stdin = strings.NewReader(string(payload))
-	out, err := cmd.CombinedOutput()
+	stdout, stderr, err := runGh(bytes.NewReader(payload), "api", "--method", method, endpoint, "--input", "-")
 	if err != nil {
-		if isValidationError(out) {
+		if isValidationError(stdout) || isValidationError(stderr) {
 			return fmt.Errorf("%w: %s", ErrValidationFailed, endpoint)
 		}
-		return fmt.Errorf("failed to update %s %s: %w\n%s", field, endpoint, err, string(out))
+		return fmt.Errorf("failed to update %s %s: %w\n%s%s", field, endpoint, err, stderr, stdout)
 	}
 	return nil
 }
@@ -395,11 +395,22 @@ func updateDiscussionComment(nodeID, body string) error {
 	return nil
 }
 
-func ghCommand(args ...string) ([]byte, error) {
+// runGh runs gh capturing stdout and stderr separately. gh may print hints to
+// stderr even on success, which must not be mixed into stdout (e.g. JSON).
+func runGh(stdin io.Reader, args ...string) (stdout, stderr []byte, err error) {
 	cmd := exec.Command("gh", args...)
-	out, err := cmd.CombinedOutput()
+	cmd.Stdin = stdin
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	err = cmd.Run()
+	return outBuf.Bytes(), errBuf.Bytes(), err
+}
+
+func ghCommand(args ...string) ([]byte, error) {
+	stdout, stderr, err := runGh(nil, args...)
 	if err != nil {
-		return nil, fmt.Errorf("gh %s: %w\n%s", strings.Join(args, " "), err, string(out))
+		return nil, fmt.Errorf("gh %s: %w\n%s%s", strings.Join(args, " "), err, stderr, stdout)
 	}
-	return out, nil
+	return stdout, nil
 }
