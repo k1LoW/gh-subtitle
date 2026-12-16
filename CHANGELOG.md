@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.6.3](https://github.com/k1LoW/gh-subtitle/compare/v0.6.2...v0.6.3) - 2026-12-16
+
+### Other Changes
+- fix: ignore gh stderr output when parsing gh results by @k1LoW in https://github.com/k1LoW/gh-subtitle/pull/57
+
 ## [v0.6.2](https://github.com/k1LoW/gh-subtitle/compare/v0.6.1...v0.6.2) - 2026-11-30
 
 ### Other Changes
